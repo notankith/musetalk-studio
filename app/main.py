@@ -211,14 +211,14 @@ def run_job(job_id: str):
         device_label = "CUDA GPU" if use_cuda else "CPU"
         update_job(job_id, progress=12, stage=f"Loading MuseTalk 1.5 {device_label} models")
         command = [
-            "python", "-u", "-m", "scripts.inference",
+            sys.executable, "-u", "-m", "scripts.inference",
             "--inference_config", str(config_path),
             "--result_dir", str(result_dir),
             "--unet_model_path", str(MUSE_ROOT / "models/musetalkV15/unet.pth"),
             "--unet_config", str(MUSE_ROOT / "models/musetalkV15/musetalk.json"),
             "--whisper_dir", str(MUSE_ROOT / "models/whisper"),
             "--version", "v15",
-            "--batch_size", "1",
+            "--batch_size", os.getenv("MUSE_BATCH_SIZE", "1"),
             "--fps", "25",
             "--extra_margin", "10",
             "--parsing_mode", "jaw",
