@@ -1,0 +1,31 @@
+services:
+  lipsync-studio:
+    image: musetalk-studio:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      provenance: false
+    container_name: musetalk-studio
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:8890:8890"
+    env_file:
+      - auth.conf
+    environment:
+      MUSE_TALK_ROOT: /opt/MuseTalk
+      JOBS_ROOT: /data/jobs
+      TORCH_HOME: /data/torch-cache
+      OMP_NUM_THREADS: "3"
+      MKL_NUM_THREADS: "3"
+      OPENBLAS_NUM_THREADS: "1"
+      CUDA_VISIBLE_DEVICES: ""
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./app:/app
+      - ./MuseTalk:/opt/MuseTalk
+      - ./data:/data
+      - ./certs:/certs:ro
+    working_dir: /app
+    init: true
+    shm_size: "1gb"
+    stop_grace_period: 60s

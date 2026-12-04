@@ -1,0 +1,10 @@
+.git
+data
+certs
+.env
+.env.*
+auth.conf
+__pycache__
+*.pyc
+.venv
+venv

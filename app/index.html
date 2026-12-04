@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MuseTalk Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#11151d;--panel2:#171d28;--line:#273141;--muted:#8d9aad;--text:#edf2fa;--accent:#a78bfa;--green:#55d6a0;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 10% -10%,#30234d55,transparent 60%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1120px;margin:auto;padding:34px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#b49aff,#7048c9);display:grid;place-items:center;font-weight:900;color:#0b0912;font-size:19px}.eyebrow{color:var(--muted);font-size:11px;letter-spacing:.16em;text-transform:uppercase}.brand h1{font-size:19px;margin:1px 0 0;letter-spacing:-.04em}.pill{border:1px solid #285c4c;background:#10251f;color:#79e2b7;padding:6px 10px;border-radius:99px;font-size:12px}
+.hero{margin:20px 0 26px}.hero h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.055em;line-height:1.08;margin:0 0 10px}.hero p{margin:0;color:var(--muted);max-width:650px}
+.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}.card{background:linear-gradient(180deg,#151b26,#10141c);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 16px 45px #0003}.card h3{font-size:15px;margin:0 0 4px}.sub{font-size:12px;color:var(--muted);margin:0 0 17px}
+.drop{border:1px dashed #46536a;border-radius:14px;background:#0d121b;padding:19px;margin-bottom:12px;transition:.2s}.drop.over{border-color:var(--accent);background:#1b1730}.drop label{display:flex;align-items:center;gap:12px;cursor:pointer}.fileicon{width:38px;height:38px;display:grid;place-items:center;background:#252039;border-radius:11px;color:#c3adff;font-size:18px}.filecopy{flex:1;min-width:0}.filecopy strong{display:block;font-size:13px}.filecopy span{display:block;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.choose{font-size:11px;color:#d2c4ff;border:1px solid #55467d;border-radius:8px;padding:6px 9px}.drop input{display:none}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}.tag{font-size:11px;color:#b8c2d1;background:#202735;border:1px solid #303b4d;border-radius:7px;padding:5px 8px}
+button{border:0;border-radius:11px;padding:12px 16px;background:linear-gradient(135deg,#b49aff,#8664df);color:#100c1c;font-weight:750;cursor:pointer;width:100%;font-size:13px}button:disabled{opacity:.4;cursor:not-allowed}.hint{font-size:11px;color:var(--muted);margin-top:11px}
+.jobhead{display:flex;justify-content:space-between;align-items:center;gap:12px}.status{font-size:11px;border-radius:99px;padding:5px 9px;background:#222a37;color:#c1cad8}.status.completed{background:#123326;color:#75e2ae}.status.failed{background:#351b22;color:#ff9696}.progress{height:8px;background:#252d3a;border-radius:99px;overflow:hidden;margin:15px 0 8px}.bar{height:100%;width:0;background:linear-gradient(90deg,#8e6be8,#c2a8ff);transition:width .35s}.stage{font-size:12px;color:#d5dbea}.empty{padding:38px 10px;text-align:center;color:var(--muted);font-size:13px}.jobs{margin-top:18px}.job{padding:13px 0;border-top:1px solid #252d3a;display:flex;align-items:center;gap:10px;cursor:pointer}.job:first-child{border-top:0}.jobmain{flex:1;min-width:0}.jobmain strong{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jobmain span{font-size:10px;color:var(--muted)}.jobpct{font-size:11px;color:#bba8ff}.duration{font-size:11px;color:#bca9f5;margin-top:7px;font-variant-numeric:tabular-nums}
+.result{margin-top:15px}.result video{width:100%;max-height:360px;border-radius:12px;background:#000}.download{display:inline-block;margin-top:10px;color:#c9b9ff;font-size:12px;text-decoration:none}.error{color:#ff9c9c;font-size:12px;margin-top:8px;white-space:pre-wrap}.footer{margin-top:26px;color:#697589;font-size:10px;text-align:center}
+@media(max-width:760px){main{padding:22px 14px}.layout{grid-template-columns:1fr}.top{margin-bottom:22px}.pill{display:none}.card{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand"><div class="logo">M</div><div><div class="eyebrow">Local GPU inference workspace</div><h1>MuseTalk Studio</h1></div></div><div class="pill">● Local processing · No external AI API</div></header>
+<section class="hero"><h2>Make every word<br>look spoken.</h2><p>Upload a source video and a voice track. MuseTalk 1.5 will generate matching lip movements using your local NVIDIA GPU when CUDA is available. Jobs run one at a time to protect available memory.</p></section>
+<div class="layout">
+<section class="card">
+<h3>New lip-sync job</h3><p class="sub">Best results: one clearly visible, front-facing person with an unobstructed mouth.</p>
+<div class="drop" id="videoDrop"><label for="video"><div class="fileicon">▣</div><div class="filecopy"><strong>Source video</strong><span id="videoName">MP4, MOV, MKV or WEBM · up to 250 MB</span></div><span class="choose">Browse</span></label><input id="video" type="file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm"></div>
+<div class="drop" id="audioDrop"><label for="audio"><div class="fileicon">♫</div><div class="filecopy"><strong>Replacement audio</strong><span id="audioName">MP3, WAV, M4A, AAC or OGG · up to 60 MB</span></div><span class="choose">Browse</span></label><input id="audio" type="file" accept="audio/*"></div>
+<div class="meta"><span class="tag">MuseTalk 1.5</span><span class="tag">CUDA GPU when available</span><span class="tag">25 FPS</span><span class="tag">720p output</span><span class="tag">One job at a time</span></div>
+<button id="submit">Start lip-sync</button><div class="hint">Maximum 90 seconds per file. Keep the speaker's face visible and reasonably large in frame.</div>
+</section>
+<section class="card">
+<div class="jobhead"><div><h3>Processing</h3><p class="sub" style="margin:3px 0 0">Live job status and output preview</p></div><span class="status" id="status">IDLE</span></div>
+<div id="activeEmpty" class="empty">Your next render will appear here.<br>Progress updates are shown while the CPU worker runs.</div>
+<div id="active" hidden>
+<div style="margin-top:20px"><div class="jobhead"><strong id="jobId" style="font-size:12px"></strong><span id="pct" class="jobpct">0%</span></div><div class="progress"><div class="bar" id="bar"></div></div><div class="stage" id="stage">Waiting</div><div class="duration" id="duration"></div><div class="error" id="error"></div></div>
+<div class="result" id="result" hidden><video id="preview" controls playsinline></video><a class="download" id="download" href="#">↓ Download MP4</a></div>
+</div>
+<div class="jobs"><div class="eyebrow" style="margin:12px 0 5px">Recent jobs</div><div id="jobList" class="empty" style="padding:15px">No jobs yet.</div></div>
+</section>
+</div>
+<div class="footer">MuseTalk Studio · Self-hosted on your VPS · Uploaded media stays on this server</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let activeId=null, poller=null;
+function setFile(input,name){$(name).textContent=input.files[0]?input.files[0].name:$(name).dataset.default}
+["video","audio"].forEach(id=>$(id).addEventListener("change",()=>setFile($(id),id+"Name")));
+["videoDrop","audioDrop"].forEach((id,i)=>{const d=$(id),input=$(i?"audio":"video");["dragenter","dragover"].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.add("over")}));["dragleave","drop"].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.remove("over")}));d.addEventListener("drop",e=>{if(e.dataTransfer.files.length){input.files=e.dataTransfer.files;input.dispatchEvent(new Event("change"))}})});
+async function api(path,opts={}){const r=await fetch(path,opts);if(!r.ok){let t=await r.text();throw new Error(t.slice(0,500))}return r.json()}
+function renderJob(j){
+ activeId=j.id;$("activeEmpty").hidden=true;$("active").hidden=false;$("jobId").textContent=j.id;$("status").textContent=j.status.toUpperCase();$("status").className="status "+j.status;$("pct").textContent=(j.progress||0)+"%";$("bar").style.width=(j.progress||0)+"%";$("stage").textContent=j.stage||j.status;$("error").textContent=j.error||"";
+ const elapsed=j.duration_seconds!=null?Number(j.duration_seconds):(j.started_at&&j.status==="processing"?Math.max(0,Math.floor((Date.now()-Date.parse(j.started_at))/1000)):null);
+ $("duration").textContent=elapsed==null?"":(j.status==="processing"?"Elapsed time · ":"Total generation time · ")+formatDuration(elapsed);
+ if(j.status==="completed"){$("result").hidden=false;$("preview").src=j.result_url;$("download").href=j.result_url+"?download=true"}
+ else {$("result").hidden=true}
+}
+function formatDuration(seconds){const n=Math.max(0,Math.floor(Number(seconds)||0)),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),s=n%60;return [h?`${h}h`:"",m?`${m}m`:"",`${s}s`].filter(Boolean).join(" ")}
+function durationLabel(j){if(j.duration_seconds!=null)return formatDuration(j.duration_seconds);if(j.started_at&&j.status==="processing")return formatDuration((Date.now()-Date.parse(j.started_at))/1000);return ""}
+async function refreshList(){try{const jobs=await api("/api/jobs");if(!jobs.length){$("jobList").textContent="No jobs yet.";return}$("jobList").className="";$("jobList").innerHTML=jobs.map(j=>'<div class="job" data-id="'+j.id+'"><div class="jobmain"><strong>'+escapeHtml(j.video_name)+' + '+escapeHtml(j.audio_name)+'</strong><span>'+j.id+' · '+escapeHtml(j.stage||j.status)+(durationLabel(j)?' · '+escapeHtml(durationLabel(j)):'')+'</span></div><span class="status '+j.status+'">'+j.status+'</span><span class="jobpct">'+j.progress+'%</span></div>').join("");document.querySelectorAll(".job").forEach(el=>el.onclick=()=>selectJob(el.dataset.id))}catch(e){}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function selectJob(id){try{const j=await api("/api/jobs/"+id);renderJob(j);if(j.status==="queued"||j.status==="processing")startPolling(id)}catch(e){}}
+function startPolling(id){if(poller)clearInterval(poller);poller=setInterval(async()=>{try{const j=await api("/api/jobs/"+id);renderJob(j);refreshList();if(["completed","failed"].includes(j.status)){clearInterval(poller);poller=null}}catch(e){}},2000)}
+$("submit").onclick=async()=>{
+ const v=$("video").files[0],a=$("audio").files[0];if(!v||!a){alert("Choose both a video and an audio file.");return}
+ $("submit").disabled=true;$("submit").textContent="Uploading…";$("activeEmpty").hidden=true;$("active").hidden=false;$("status").textContent="UPLOADING";$("status").className="status";$("stage").textContent="Uploading files to your VPS";$("bar").style.width="0%";$("pct").textContent="0%";$("error").textContent="";$("result").hidden=true;
+ const form=new FormData();form.append("video",v);form.append("audio",a);
+ try{
+  const xhr=new XMLHttpRequest();xhr.open("POST","/api/jobs");
+  xhr.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded/e.total*100);$("bar").style.width=p+"%";$("pct").textContent=p+"%"}};
+  const response=await new Promise((resolve,reject)=>{xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve(JSON.parse(xhr.responseText)):reject(new Error(xhr.responseText||"Upload failed"));xhr.onerror=()=>reject(new Error("Network error during upload"));xhr.send(form)});
+  activeId=response.id;await selectJob(response.id);startPolling(response.id);refreshList();
+ }catch(e){$("status").textContent="ERROR";$("status").className="status failed";$("error").textContent=e.message}
+ finally{$("submit").disabled=false;$("submit").textContent="Start lip-sync"}
+};
+refreshList();
+</script>
+</body></html>
