@@ -22,7 +22,7 @@ A local web UI for MuseTalk 1.5 video lip-sync. This bundle includes the Studio 
    git clone https://github.com/notankith/musetalk-studio.git
    cd musetalk-studio
    ```
-4. Run `setup_windows.bat`. It creates a virtual environment, installs CUDA-enabled PyTorch and pinned MuseTalk/MMLab dependencies, downloads model weights and installs the UI.
+4. Run `setup_windows.bat`. It creates a virtual environment, installs CUDA-enabled PyTorch and the pinned MuseTalk dependencies, then attempts the MMLab compiled packages. If the MMCV step fails on that Windows/Python combination, use the official OpenMMLab wheel instructions for the exact installed PyTorch/CUDA/Python tuple; do not replace MMCV with a random version.
 5. Edit `.env` and set a private `LIPSYNC_PASSWORD`.
 6. Run `start_windows.bat`.
 7. Open http://127.0.0.1:8890 and sign in using the username and password from `.env`.
@@ -41,7 +41,7 @@ Upload a source video and replacement audio. The UI accepts video up to 250 MB a
 For best results, use a single clearly visible, front-facing person with a well-lit, unobstructed mouth.
 
 ## Pinned environment
-The installer is designed around Python 3.10, PyTorch 2.0.1 / torchvision 0.15.2 / torchaudio 2.0.2 with CUDA 11.8 wheels, MuseTalk requirements, MMLab (mmengine, mmcv 2.0.1, mmdet 3.1.0, mmpose 1.1.0), and app requirements. These are legacy pinned dependencies; do not upgrade packages individually without testing the full stack.
+The installer follows the upstream MuseTalk baseline: Python 3.10, PyTorch 2.0.1 / torchvision 0.15.2 / torchaudio 2.0.2 with CUDA 11.8 wheels, MuseTalk requirements, and MMLab (mmengine, mmcv 2.0.1, mmdet 3.1.0, mmpose 1.1.0). Upstream documents these versions, but Windows wheels for compiled MMCV can be platform-sensitive. The Windows installer has not been validated end-to-end on every RTX laptop. For RTX 50-series GPUs, the CUDA 11.8 / PyTorch 2.0.1 stack may not support the GPU architecture; use a newer upstream-supported PyTorch/CUDA combination and compatible OpenMMLab builds instead. See the upstream installation notes: https://github.com/TMElyralab/MuseTalk#installation.
 
 ## Project layout
 - `app/`: FastAPI backend and Studio web UI
