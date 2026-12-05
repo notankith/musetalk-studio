@@ -50,9 +50,9 @@ python -m pip install -r app/requirements.txt
 echo "[3/5] Installing OpenMMLab..."
 python -m pip install openmim
 mim install mmengine
-python -m mim install "mmcv==2.0.1"
-python -m mim install "mmdet==3.1.0"
-python -m mim install "mmpose==1.1.0"
+mim install "mmcv==2.0.1"
+mim install "mmdet==3.1.0"
+mim install "mmpose==1.1.0"
 
 echo "[4/5] Downloading weights to MuseTalk/models..."
 bash MuseTalk/download_weights.sh
