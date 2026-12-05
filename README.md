@@ -4,6 +4,56 @@ A local web UI for MuseTalk 1.5 video lip-sync. This bundle includes the Studio 
 
 > Neural-network checkpoints are downloaded separately. They are intentionally not committed to Git.
 
+## GridShare GPU deployment (manual)
+
+This is a manual deployment workflow. You rent and stop the GPU yourself in the GridShare website; this repository does not call the GridShare API or manage rentals.
+
+### Launch the GridShare machine
+
+1. In GridShare, launch the **PyTorch + Jupyter** template with one NVIDIA GPU.
+2. In the instance's exposed/public ports setting, include **8890** (Jupyter uses 8888; MuseTalk Studio uses 8890).
+3. Open the machine's browser terminal or SSH terminal.
+4. Clone the repository in `/workspace` so the project files are included in GridShare's workspace persistence:
+   ```bash
+   cd /workspace
+   git clone https://github.com/notankith/musetalk-studio.git
+   cd musetalk-studio
+   ```
+   If you already cloned it elsewhere on the current machine, you can update that clone with `git pull` instead.
+
+### Install and start
+
+Run these commands from the repository root:
+
+```bash
+chmod +x setup_gridshare.sh start_gridshare.sh stop_gridshare.sh
+./setup_gridshare.sh
+./start_gridshare.sh
+```
+
+The setup script creates an isolated Python 3.10 environment, installs the pinned CUDA 11.8 PyTorch 2.0.1 stack and MuseTalk/OpenMMLab dependencies, verifies that the assigned NVIDIA GPU is visible, downloads the required MuseTalk 1.5 model weights, and prompts you to create a Studio login. It does not install or configure the GridShare API.
+
+The startup script runs the web app in the background on `0.0.0.0:8890`. It stores logs in `logs/studio.log`. Use `tail -f logs/studio.log` to inspect them and `./stop_gridshare.sh` to stop the app (this does not stop or terminate the GridShare rental).
+
+### Open the public Studio link
+
+GridShare port links use this format:
+
+```
+https://relay.gridshare.in/proxy/INSTANCE_ID/8890/
+```
+
+Replace `INSTANCE_ID` with the instance ID shown in the GridShare dashboard. Port **8890 must be exposed on the instance** or the proxy link will not work. Sign in using the username and password you created during setup.
+
+### Notes
+
+- The GridShare machine must have an NVIDIA GPU assigned and expose `nvidia-smi`.
+- Python 3.10 is required for this pinned dependency stack.
+- Model weights are downloaded onto the instance during setup. They are not committed to Git.
+- Keep the repository under `/workspace` if you want its ordinary files to survive stopping/resuming the instance. GridShare's default workspace persistence may exclude large model files, so the setup script may need to download weights again on a fresh machine.
+- When finished, run `./stop_gridshare.sh` and then stop the rented GPU from the GridShare website to stop billing.
+- This is a test deployment. Do not treat the public proxy URL as a hardened production deployment.
+
 ## Windows NVIDIA GPU install
 
 ### Requirements
