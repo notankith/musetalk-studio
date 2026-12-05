@@ -11,7 +11,7 @@ librosa==0.11.0
 einops==0.8.1
 gradio==5.24.0
 
-gdown
+gdown==5.2.0
 requests
 imageio[ffmpeg]
 
