@@ -60,11 +60,11 @@ echo Installing OpenMMLab dependencies...
 if errorlevel 1 goto :error
 "%CD%\\.venv\\Scripts\\mim.exe" install mmengine
 if errorlevel 1 goto :error
-"%PY%" -m mim install "mmcv==2.0.1"
+"%CD%\\.venv\\Scripts\\mim.exe" install "mmcv==2.0.1"
 if errorlevel 1 goto :error
-"%PY%" -m mim install "mmdet==3.1.0"
+"%CD%\\.venv\\Scripts\\mim.exe" install "mmdet==3.1.0"
 if errorlevel 1 goto :error
-"%PY%" -m mim install "mmpose==1.1.0"
+"%CD%\\.venv\\Scripts\\mim.exe" install "mmpose==1.1.0"
 if errorlevel 1 goto :error
 
 echo Downloading model weights into MuseTalk\models...
