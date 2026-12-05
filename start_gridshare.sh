@@ -19,6 +19,8 @@ export JOBS_FILE="${JOBS_FILE:-$ROOT/data/jobs.json}"
 export HF_HOME="$ROOT/data/hf-cache"
 export TORCH_HOME="$ROOT/data/torch-cache"
 export PYTHONUNBUFFERED=1
+export PYTHONUTF8=1
+export PYTHONIOENCODING=utf-8
 
 if [[ -z "${LIPSYNC_PASSWORD:-}" ]]; then
   echo "ERROR: LIPSYNC_PASSWORD is empty in .env."
