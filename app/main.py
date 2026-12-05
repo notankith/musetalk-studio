@@ -318,7 +318,7 @@ def health():
 
 @app.get("/", response_class=HTMLResponse)
 def home(_: str = Depends(require_auth)):
-    return HTMLResponse((APP_DIR / "index.html").read_text())
+    return HTMLResponse((APP_DIR / "index.html").read_text(encoding="utf-8"))
 
 
 @app.post("/api/jobs")

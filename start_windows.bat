@@ -1,7 +1,8 @@
 @echo off
-setlocal
+setlocal EnableExtensions
 cd /d "%~dp0"
 title MuseTalk Studio
+
 if not exist ".venv\Scripts\python.exe" (
   echo Run setup_windows.bat first.
   pause
@@ -14,11 +15,26 @@ if not exist ".env" (
   pause
   exit /b 0
 )
-call ".venv\Scripts\activate.bat"
-for /f "usebackq tokens=1,* delims==" %%A in (".env") do (
-  if not "%%A"=="" if not "%%A:~0,1"=="#" set "%%A=%%B"
+
+for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env") do (
+  if not "%%A"=="" set "%%A=%%B"
 )
-set PYTHONPATH=%CD%\MuseTalk
-set USE_CUDA=auto
-python -m uvicorn main:app --app-dir app --host 127.0.0.1 --port 8890
+if not defined LIPSYNC_PASSWORD (
+  echo ERROR: Set LIPSYNC_PASSWORD in .env before starting.
+  pause
+  exit /b 1
+)
+
+set "PY=%CD%\.venv\Scripts\python.exe"
+"%PY%" scripts\validate_install.py
+if errorlevel 1 (
+  echo.
+  echo Runtime validation failed. Run setup_windows.bat to repair the installation.
+  pause
+  exit /b 1
+)
+
+set "PYTHONPATH=%CD%\MuseTalk;%PYTHONPATH%"
+if not defined USE_CUDA set "USE_CUDA=auto"
+"%PY%" -m uvicorn main:app --app-dir app --host 127.0.0.1 --port 8890
 pause

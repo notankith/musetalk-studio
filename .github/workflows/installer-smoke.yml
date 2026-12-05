@@ -1,0 +1,33 @@
+name: Installer smoke tests
+
+on:
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  static-installer-checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Linux'
+        with:
+          python-version: "3.10"
+      - name: Show Python version
+        run: python --version
+      - name: Compile Python
+        run: python -m compileall -q app scripts tests
+      - name: Validate installer contract
+        run: python -m unittest discover -s tests -v
+      - name: Check Ubuntu shell syntax
+        if: runner.os == 'Linux'
+        run: |
+          bash -n setup_gridshare.sh
+          bash -n start_gridshare.sh
+          bash -n MuseTalk/download_weights.sh
