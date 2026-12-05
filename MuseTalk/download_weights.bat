@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0"
+pushd "%~dp0"
 title MuseTalk - Download and Validate Model Weights
 
 if not exist "models" mkdir "models"
@@ -65,10 +65,12 @@ if errorlevel 1 goto :error
 
 echo.
 echo All required model checkpoints are present and pass size checks.
+popd
 exit /b 0
 
 :error
 echo.
 echo MODEL DOWNLOAD OR VALIDATION FAILED.
 echo Check the first error above. Do not start Studio until this is fixed.
+popd
 exit /b 1
