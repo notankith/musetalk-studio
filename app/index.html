@@ -19,8 +19,8 @@ button{border:0;border-radius:11px;padding:12px 16px;background:linear-gradient(
 </head>
 <body>
 <main>
-<header class="top"><div class="brand"><div class="logo">M</div><div><div class="eyebrow">Local GPU inference workspace</div><h1>MuseTalk Studio</h1></div></div><div class="pill">● Local processing · No external AI API</div></header>
-<section class="hero"><h2>Make every word<br>look spoken.</h2><p>Upload a source video and a voice track. MuseTalk 1.5 will generate matching lip movements using your local NVIDIA GPU when CUDA is available. Jobs run one at a time to protect available memory.</p></section>
+<header class="top"><div class="brand"><div class="logo">M</div><div><div class="eyebrow">Local GPU inference workspace</div><h1>MuseTalk Studio</h1></div></div><div class="pill" id="enginePill">● Checking processing backend…</div></header>
+<section class="hero"><h2>Make every word<br>look spoken.</h2><p>Upload a source video and a voice track. MuseTalk 1.5 uses the active processing backend, with CPU fallback when a GPU worker is unavailable. Jobs run one at a time to protect available memory.</p></section>
 <div class="layout">
 <section class="card">
 <h3>New lip-sync job</h3><p class="sub">Best results: one clearly visible, front-facing person with an unobstructed mouth.</p>
@@ -31,7 +31,7 @@ button{border:0;border-radius:11px;padding:12px 16px;background:linear-gradient(
 </section>
 <section class="card">
 <div class="jobhead"><div><h3>Processing</h3><p class="sub" style="margin:3px 0 0">Live job status and output preview</p></div><span class="status" id="status">IDLE</span></div>
-<div id="activeEmpty" class="empty">Your next render will appear here.<br>Progress updates are shown while the CPU worker runs.</div>
+<div id="activeEmpty" class="empty">Your next render will appear here.<br>Progress updates are shown while the active worker runs.</div>
 <div id="active" hidden>
 <div style="margin-top:20px"><div class="jobhead"><strong id="jobId" style="font-size:12px"></strong><span id="pct" class="jobpct">0%</span></div><div class="progress"><div class="bar" id="bar"></div></div><div class="stage" id="stage">Waiting</div><div class="duration" id="duration"></div><div class="error" id="error"></div></div>
 <div class="result" id="result" hidden><video id="preview" controls playsinline></video><a class="download" id="download" href="#">↓ Download MP4</a></div>
@@ -48,6 +48,7 @@ function setFile(input,name){$(name).textContent=input.files[0]?input.files[0].n
 ["video","audio"].forEach(id=>$(id).addEventListener("change",()=>setFile($(id),id+"Name")));
 ["videoDrop","audioDrop"].forEach((id,i)=>{const d=$(id),input=$(i?"audio":"video");["dragenter","dragover"].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.add("over")}));["dragleave","drop"].forEach(e=>d.addEventListener(e,x=>{x.preventDefault();d.classList.remove("over")}));d.addEventListener("drop",e=>{if(e.dataTransfer.files.length){input.files=e.dataTransfer.files;input.dispatchEvent(new Event("change"))}})});
 async function api(path,opts={}){const r=await fetch(path,opts);if(!r.ok){let t=await r.text();throw new Error(t.slice(0,500))}return r.json()}
+async function refreshEngine(){try{const h=await api("/health");const label=h.engine==="local_gpu"?"Local GPU · "+h.device:h.engine==="remote_gpu"?"Remote GPU · "+h.device:"CPU fallback · VPS";$("enginePill").textContent="● "+label}catch(e){$("enginePill").textContent="● Backend status unavailable"}}
 function renderJob(j){
  activeId=j.id;$("activeEmpty").hidden=true;$("active").hidden=false;$("jobId").textContent=j.id;$("status").textContent=j.status.toUpperCase();$("status").className="status "+j.status;$("pct").textContent=(j.progress||0)+"%";$("bar").style.width=(j.progress||0)+"%";$("stage").textContent=j.stage||j.status;$("error").textContent=j.error||"";
  const elapsed=j.duration_seconds!=null?Number(j.duration_seconds):(j.started_at&&j.status==="processing"?Math.max(0,Math.floor((Date.now()-Date.parse(j.started_at))/1000)):null);
@@ -73,6 +74,6 @@ $("submit").onclick=async()=>{
  }catch(e){$("status").textContent="ERROR";$("status").className="status failed";$("error").textContent=e.message}
  finally{$("submit").disabled=false;$("submit").textContent="Start lip-sync"}
 };
-refreshList();
+refreshEngine();setInterval(refreshEngine,10000);refreshList();
 </script>
 </body></html>

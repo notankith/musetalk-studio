@@ -1,6 +1,6 @@
 # MuseTalk Studio
 
-A local web UI for MuseTalk 1.5 video lip-sync. This bundle includes the Studio upload UI, job queue, progress reporting, elapsed-time display, result preview/download and MuseTalk inference source.
+A local web UI for MuseTalk 1.5 video lip-sync. This bundle includes the Studio upload UI, JSON-backed job queue, progress reporting, elapsed-time display, result preview/download and MuseTalk inference source. Job records are stored in `data/jobs.json`; no SQL database server or schema setup is required.
 
 > Neural-network checkpoints are downloaded separately. They are intentionally not committed to Git.
 
@@ -48,7 +48,7 @@ The installer follows the upstream MuseTalk baseline: Python 3.10, PyTorch 2.0.1
 - `MuseTalk/`: MuseTalk inference code and configs
 - `setup_windows.bat`: Windows CUDA installation and model setup
 - `start_windows.bat`: start the local web UI
-- `data/`: runtime uploads, jobs, outputs and SQLite DB (created automatically, ignored by Git)
+- `data/`: runtime uploads, jobs, outputs and JSON job store (created automatically, ignored by Git)
 
 ## Security and privacy
 - The Windows launcher binds to `127.0.0.1`, so the UI is local to that PC by default.

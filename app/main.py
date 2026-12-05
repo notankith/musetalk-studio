@@ -5,7 +5,7 @@ import time
 import uuid
 import queue
 import shutil
-import sqlite3
+import sys
 import threading
 import subprocess
 from pathlib import Path
@@ -23,7 +23,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 APP_DIR = Path(__file__).resolve().parent
 MUSE_ROOT = Path(os.getenv("MUSE_TALK_ROOT", str(PROJECT_ROOT / "MuseTalk"))).resolve()
 JOBS_ROOT = Path(os.getenv("JOBS_ROOT", str(PROJECT_ROOT / "data" / "jobs"))).resolve()
-DB_PATH = Path(os.getenv("DB_PATH", str(PROJECT_ROOT / "data" / "jobs.sqlite3"))).resolve()
+JOBS_FILE = Path(os.getenv("JOBS_FILE", str(PROJECT_ROOT / "data" / "jobs.json"))).resolve()
+STORE_LOCK = threading.RLock()
 USER = os.getenv("LIPSYNC_USER", "ankith")
 PASSWORD = os.getenv("LIPSYNC_PASSWORD", "")
 MAX_VIDEO_BYTES = 250 * 1024 * 1024
@@ -31,7 +32,6 @@ MAX_AUDIO_BYTES = 60 * 1024 * 1024
 MAX_MEDIA_SECONDS = 90
 
 JOBS_ROOT.mkdir(parents=True, exist_ok=True)
-DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 USE_CUDA = os.getenv("USE_CUDA", "auto").lower()
 security = HTTPBasic()
 app = FastAPI(title="MuseTalk Studio", docs_url=None, redoc_url=None)
@@ -49,77 +49,58 @@ def elapsed_seconds(started_at: str, completed_at: str) -> int:
     return max(0, int((end - start).total_seconds()))
 
 
-def db():
-    con = sqlite3.connect(DB_PATH, timeout=30)
-    con.row_factory = sqlite3.Row
-    return con
+def read_store():
+    if not JOBS_FILE.exists():
+        return []
+    try:
+        payload = json.loads(JOBS_FILE.read_text(encoding="utf-8"))
+        rows = payload.get("jobs", []) if isinstance(payload, dict) else payload
+        if not isinstance(rows, list):
+            raise ValueError("jobs.json must contain a jobs array")
+        return rows
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
+        raise RuntimeError(f"Cannot read job store {JOBS_FILE}: {exc}") from exc
 
 
-def init_db():
-    with db() as con:
-        con.execute("""
-        CREATE TABLE IF NOT EXISTS jobs (
-            id TEXT PRIMARY KEY,
-            status TEXT NOT NULL,
-            progress INTEGER NOT NULL DEFAULT 0,
-            stage TEXT NOT NULL,
-            video_name TEXT NOT NULL,
-            audio_name TEXT NOT NULL,
-            video_path TEXT NOT NULL,
-            audio_path TEXT NOT NULL,
-            output_path TEXT,
-            error TEXT,
-            log TEXT,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            started_at TEXT,
-            completed_at TEXT,
-            duration_seconds INTEGER
-        )
-        """)
-        # Add timing fields to databases created by earlier Studio versions.
-        columns = {row["name"] for row in con.execute("PRAGMA table_info(jobs)").fetchall()}
-        for name, declaration in (
-            ("started_at", "TEXT"),
-            ("completed_at", "TEXT"),
-            ("duration_seconds", "INTEGER"),
-        ):
-            if name not in columns:
-                con.execute(f"ALTER TABLE jobs ADD COLUMN {name} {declaration}")
-        # A process restart cannot resume an interrupted inference safely.
-        con.execute(
-            """UPDATE jobs SET status='failed', stage='Worker restarted',
-               error='The server restarted during this job. Please submit it again.',
-               completed_at=COALESCE(completed_at, ?),
-               duration_seconds=CASE WHEN started_at IS NOT NULL
-                 THEN MAX(0, CAST((julianday(?) - julianday(started_at)) * 86400 AS INTEGER))
-                 ELSE duration_seconds END,
-               updated_at=? WHERE status='processing'""",
-            (utcnow(), utcnow(), utcnow())
-        )
-        rows = con.execute("SELECT id FROM jobs WHERE status='queued' ORDER BY created_at").fetchall()
-    for row in rows:
-        job_queue.put(row["id"])
+def write_store(rows):
+    JOBS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    temporary = JOBS_FILE.with_suffix(JOBS_FILE.suffix + ".tmp")
+    temporary.write_text(json.dumps({"version": 1, "jobs": rows}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, JOBS_FILE)
+
+
+def init_store():
+    with STORE_LOCK:
+        rows = read_store()
+        now = utcnow()
+        for row in rows:
+            if row.get("status") == "processing":
+                row.update({"status": "failed", "stage": "Worker restarted",
+                    "error": "The server restarted during this job. Please submit it again.",
+                    "completed_at": row.get("completed_at") or now, "updated_at": now})
+        write_store(rows)
+    for row in sorted(rows, key=lambda item: item.get("created_at", "")):
+        if row.get("status") == "queued":
+            job_queue.put(row["id"])
 
 
 def get_job(job_id: str):
-    with db() as con:
-        row = con.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
-        return dict(row) if row else None
+    with STORE_LOCK:
+        return next((dict(row) for row in read_store() if row.get("id") == job_id), None)
 
 
 def update_job(job_id: str, **fields):
     fields["updated_at"] = utcnow()
-    allowed = {
-        "status", "progress", "stage", "output_path", "error", "log",
-        "started_at", "completed_at", "duration_seconds", "updated_at",
-    }
+    allowed = {"status", "progress", "stage", "output_path", "error", "log",
+        "started_at", "completed_at", "duration_seconds", "updated_at"}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if not fields:
         return
-    sql = ", ".join(f"{k}=?" for k in fields)
-    with db() as con:
-        con.execute(f"UPDATE jobs SET {sql} WHERE id=?", (*fields.values(), job_id))
+    with STORE_LOCK:
+        rows = read_store()
+        for row in rows:
+            if row.get("id") == job_id:
+                row.update(fields); write_store(rows); return
 
 
 def require_auth(credentials: HTTPBasicCredentials = Depends(security)):
@@ -318,7 +299,7 @@ def worker_loop():
 @app.on_event("startup")
 def startup():
     global worker_started
-    init_db()
+    init_store()
     if not worker_started:
         threading.Thread(target=worker_loop, daemon=True, name="musetalk-worker").start()
         worker_started = True
@@ -332,7 +313,7 @@ def health():
         device = torch.cuda.get_device_name(0) if cuda else "cpu"
     except Exception:
         cuda, device = False, "cpu"
-    return {"ok": True, "service": "musetalk-studio", "cuda": cuda, "device": device}
+    return {"ok": True, "service": "musetalk-studio", "cuda": cuda, "device": device, "engine": "local_gpu" if cuda else "cpu_fallback"}
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -385,26 +366,32 @@ async def create_job(
         raise
 
     now = utcnow()
-    with db() as con:
-        con.execute(
-            """INSERT INTO jobs
-            (id,status,progress,stage,video_name,audio_name,video_path,audio_path,created_at,updated_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?)""",
-            (job_id, "queued", 0, "Waiting for CPU worker",
-             Path(video.filename).name, Path(audio.filename).name,
-             str(video_path), str(audio_path), now, now)
-        )
+    with STORE_LOCK:
+        rows = read_store()
+        rows.append({
+            "id": job_id, "status": "queued", "progress": 0,
+            "stage": "Waiting for processing worker",
+            "video_name": Path(video.filename).name,
+            "audio_name": Path(audio.filename).name,
+            "video_path": str(video_path), "audio_path": str(audio_path),
+            "output_path": None, "error": None, "log": "",
+            "created_at": now, "updated_at": now,
+            "started_at": None, "completed_at": None, "duration_seconds": None,
+        })
+        write_store(rows)
     job_queue.put(job_id)
     return {"id": job_id, "status": "queued", "progress": 0}
 
 
 @app.get("/api/jobs")
 def list_jobs(_: str = Depends(require_auth)):
-    with db() as con:
-        rows = con.execute(
-            "SELECT id,status,progress,stage,video_name,audio_name,output_path,error,created_at,updated_at,started_at,completed_at,duration_seconds FROM jobs ORDER BY created_at DESC LIMIT 50"
-        ).fetchall()
-    return [dict(row) for row in rows]
+    with STORE_LOCK:
+        rows = sorted(read_store(), key=lambda item: item.get("created_at", ""), reverse=True)
+        return [{key: row.get(key) for key in (
+            "id", "status", "progress", "stage", "video_name", "audio_name",
+            "output_path", "error", "created_at", "updated_at", "started_at",
+            "completed_at", "duration_seconds",
+        )} for row in rows[:50]]
 
 
 @app.get("/api/jobs/{job_id}")
