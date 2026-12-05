@@ -34,10 +34,12 @@ echo "[4/5] Downloading DWPose..."
 huggingface-cli download yzd-v/DWPose --local-dir models/dwpose --include "dw-ll_ucoco_384.pth"
 
 echo "[5/5] Downloading face parsing checkpoints..."
-if [[ ! -s models/face-parse-bisent/79999_iter.pth ]]; then
+if [[ ! -s models/face-parse-bisent/79999_iter.pth ]] || (( $(stat -c%s models/face-parse-bisent/79999_iter.pth) < 40000000 )); then
+  rm -f models/face-parse-bisent/79999_iter.pth
   python -m gdown --id 154JgKpzCPW82qINcVieuPH3fZ2e0P812 -O models/face-parse-bisent/79999_iter.pth
 fi
-if [[ ! -s models/face-parse-bisent/resnet18-5c106cde.pth ]]; then
+if [[ ! -s models/face-parse-bisent/resnet18-5c106cde.pth ]] || (( $(stat -c%s models/face-parse-bisent/resnet18-5c106cde.pth) < 40000000 )); then
+  rm -f models/face-parse-bisent/resnet18-5c106cde.pth
   curl -fL --retry 3 https://download.pytorch.org/models/resnet18-5c106cde.pth -o models/face-parse-bisent/resnet18-5c106cde.pth
 fi
 
