@@ -35,6 +35,9 @@ if errorlevel 1 (
 )
 
 set "PYTHONPATH=%CD%\MuseTalk;%PYTHONPATH%"
+set "PYTHONUTF8=1"
+set "PYTHONIOENCODING=utf-8"
+set "PYTHONUNBUFFERED=1"
 if not defined USE_CUDA set "USE_CUDA=auto"
 "%PY%" -m uvicorn main:app --app-dir app --host 127.0.0.1 --port 8890
 pause
