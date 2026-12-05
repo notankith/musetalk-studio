@@ -35,6 +35,6 @@ if errorlevel 1 (
 )
 
 set "PYTHONPATH=%CD%\MuseTalk;%PYTHONPATH%"
-set "USE_CUDA=%USE_CUDA%"
+if not defined USE_CUDA set "USE_CUDA=auto"
 "%PY%" -m uvicorn main:app --app-dir app --host 127.0.0.1 --port 8890
 pause
