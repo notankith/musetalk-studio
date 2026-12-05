@@ -49,7 +49,7 @@ python -m pip install -r app/requirements.txt
 
 echo "[3/5] Installing OpenMMLab..."
 python -m pip install openmim
-python -m mim install mmengine
+mim install mmengine
 python -m mim install "mmcv==2.0.1"
 python -m mim install "mmdet==3.1.0"
 python -m mim install "mmpose==1.1.0"
