@@ -45,6 +45,22 @@ class InstallerContractTests(unittest.TestCase):
     def test_html_is_read_as_utf8(self):
         self.assertIn('read_text(encoding="utf-8")', self.read("app/main.py"))
 
+    def test_inference_subprocess_uses_utf8_and_safe_argument_list(self):
+        app = self.read("app/main.py")
+        self.assertIn('"PYTHONUTF8": "1"', app)
+        self.assertIn('"PYTHONIOENCODING": "utf-8"', app)
+        self.assertIn('encoding="utf-8", errors="replace", bufsize=1', app)
+        self.assertIn('cwd=str(MUSE_ROOT), env=env', app)
+        self.assertIn('command = [', app)
+        self.assertIn('if not original_video.is_file():', app)
+        self.assertIn('if not audio_path.is_file():', app)
+
+    def test_both_launchers_force_utf8_for_python_workers(self):
+        self.assertIn('set "PYTHONUTF8=1"', self.read("start_windows.bat"))
+        self.assertIn('set "PYTHONIOENCODING=utf-8"', self.read("start_windows.bat"))
+        self.assertIn('export PYTHONUTF8=1', self.read("start_gridshare.sh"))
+        self.assertIn('export PYTHONIOENCODING=utf-8', self.read("start_gridshare.sh"))
+
 
 if __name__ == "__main__":
     unittest.main()
