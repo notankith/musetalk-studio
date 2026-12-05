@@ -49,15 +49,18 @@ if errorlevel 1 goto :error
 
 echo.
 echo [5/5] Downloading face parsing checkpoints...
-if not exist "models\face-parse-bisent\79999_iter.pth" (
+python -c "import os,sys; sys.exit(0 if os.path.isfile(sys.argv[1]) and os.path.getsize(sys.argv[1]) >= 40000000 else 1)" "models\face-parse-bisent\79999_iter.pth"
+if errorlevel 1 (
+  del /q "models\face-parse-bisent\79999_iter.pth" 2>nul
   python -m gdown --id 154JgKpzCPW82qINcVieuPH3fZ2e0P812 -O "models\face-parse-bisent\79999_iter.pth"
   if errorlevel 1 goto :error
 )
-if not exist "models\face-parse-bisent\resnet18-5c106cde.pth" (
+python -c "import os,sys; sys.exit(0 if os.path.isfile(sys.argv[1]) and os.path.getsize(sys.argv[1]) >= 40000000 else 1)" "models\face-parse-bisent\resnet18-5c106cde.pth"
+if errorlevel 1 (
+  del /q "models\face-parse-bisent\resnet18-5c106cde.pth" 2>nul
   curl.exe -L --fail --retry 3 https://download.pytorch.org/models/resnet18-5c106cde.pth -o "models\face-parse-bisent\resnet18-5c106cde.pth"
   if errorlevel 1 goto :error
 )
-
 echo.
 echo Validating every required model in the actual MuseTalk models directory...
 python "..\scripts\validate_install.py" --models-only
