@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util\nfrom importlib.metadata import PackageNotFoundError, version
+import importlib.util
 import json
 import os
 import shutil
-import sys
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,18 @@ REQUIRED_MODELS = {
     "BiSeNet face parsing weights": ("models/face-parse-bisent/79999_iter.pth", 40_000_000),
     "ResNet18 face parsing weights": ("models/face-parse-bisent/resnet18-5c106cde.pth", 40_000_000),
 }
-EXPECTED_VERSIONS = {\n    "torch": "2.0.1",\n    "torchvision": "0.15.2",\n    "torchaudio": "2.0.2",\n    "transformers": "4.39.2",\n    "huggingface-hub": "0.30.2",\n    "mmcv": "2.0.1",\n    "mmengine": "0.10.7",\n    "mmdet": "3.1.0",\n    "mmpose": "1.1.0",\n}\nREQUIRED_MODULES = (
+EXPECTED_VERSIONS = {
+    "torch": "2.0.1",
+    "torchvision": "0.15.2",
+    "torchaudio": "2.0.2",
+    "transformers": "4.39.2",
+    "huggingface-hub": "0.30.2",
+    "mmcv": "2.0.1",
+    "mmengine": "0.10.7",
+    "mmdet": "3.1.0",
+    "mmpose": "1.1.0",
+}
+REQUIRED_MODULES = (
     "torch", "torchvision", "torchaudio", "diffusers", "transformers",
     "huggingface_hub", "mmcv", "mmengine", "mmdet", "mmpose",
     "cv2", "librosa", "fastapi", "uvicorn", "yaml",
@@ -55,8 +66,13 @@ def main() -> int:
         else:
             print(f"[OK] {label}: {path.stat().st_size:,} bytes")
 
-    for config in (MUSE / "models/musetalkV15/musetalk.json", MUSE / "models/sd-vae/config.json",
-                   MUSE / "models/whisper/config.json", MUSE / "models/whisper/preprocessor_config.json"):
+    json_configs = (
+        MUSE / "models/musetalkV15/musetalk.json",
+        MUSE / "models/sd-vae/config.json",
+        MUSE / "models/whisper/config.json",
+        MUSE / "models/whisper/preprocessor_config.json",
+    )
+    for config in json_configs:
         if config.is_file():
             try:
                 json.loads(config.read_text(encoding="utf-8"))
@@ -77,6 +93,16 @@ def main() -> int:
                 errors.append(f"Python dependency is missing: {module}")
             else:
                 print(f"[OK] Python module: {module}")
+
+        for package, expected in EXPECTED_VERSIONS.items():
+            try:
+                installed = version(package).split("+", 1)[0]
+            except PackageNotFoundError:
+                continue
+            if installed != expected:
+                errors.append(f"Dependency version mismatch for {package}: expected {expected}, found {installed}.")
+            else:
+                print(f"[OK] Version {package}: {installed}")
 
         try:
             import torch
