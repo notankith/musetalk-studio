@@ -103,3 +103,10 @@ The SD VAE safetensors file is downloaded when available to avoid fallback warni
 MuseTalk source is MIT-licensed. Third-party model checkpoints may have separate licenses and usage restrictions. Review the upstream model cards and notices before commercial use.
 
 Upstream: https://github.com/TMElyralab/MuseTalk
+
+
+## Cross-platform inference subprocess handling
+
+The Studio worker launches MuseTalk with an argument list (never through a shell), sets the working directory to the MuseTalk source root, and forces UTF-8 Python standard streams using `PYTHONUTF8=1` and `PYTHONIOENCODING=utf-8`. Captured inference output is decoded as UTF-8 with replacement for malformed bytes, preventing Windows cp1252 encoding failures from crashing an otherwise successful inference. FFmpeg/FFprobe output uses the same safe decoding. Uploaded video and audio paths are checked before media processing; generated inference YAML is written as UTF-8 with Unicode enabled.
+
+Both platform launchers set the UTF-8 environment variables as a second layer of protection. The same behavior is covered by the cross-platform CI contract tests.
