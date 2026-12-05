@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
+import importlib.util\nfrom importlib.metadata import PackageNotFoundError, version
 import json
 import os
 import shutil
@@ -25,7 +25,7 @@ REQUIRED_MODELS = {
     "BiSeNet face parsing weights": ("models/face-parse-bisent/79999_iter.pth", 40_000_000),
     "ResNet18 face parsing weights": ("models/face-parse-bisent/resnet18-5c106cde.pth", 40_000_000),
 }
-REQUIRED_MODULES = (
+EXPECTED_VERSIONS = {\n    "torch": "2.0.1",\n    "torchvision": "0.15.2",\n    "torchaudio": "2.0.2",\n    "transformers": "4.39.2",\n    "huggingface-hub": "0.30.2",\n    "mmcv": "2.0.1",\n    "mmengine": "0.10.7",\n    "mmdet": "3.1.0",\n    "mmpose": "1.1.0",\n}\nREQUIRED_MODULES = (
     "torch", "torchvision", "torchaudio", "diffusers", "transformers",
     "huggingface_hub", "mmcv", "mmengine", "mmdet", "mmpose",
     "cv2", "librosa", "fastapi", "uvicorn", "yaml",
