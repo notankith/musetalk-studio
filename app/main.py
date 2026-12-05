@@ -120,7 +120,7 @@ def probe_media(path: Path):
     p = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
          "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
-        capture_output=True, text=True, timeout=30
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30
     )
     if p.returncode != 0:
         raise ValueError("FFprobe could not read this media file.")
@@ -155,10 +155,14 @@ def run_job(job_id: str):
             job_id, status="processing", progress=2, stage="Checking media", error=None,
             started_at=started_at, completed_at=None, duration_seconds=None,
         )
-        if not (MUSE_ROOT / "scripts" / "inference.py").exists():
-            raise RuntimeError("MuseTalk source is missing from the container.")
-        if not (MUSE_ROOT / "models" / "musetalkV15" / "unet.pth").exists():
-            raise RuntimeError("MuseTalk 1.5 weights are not installed yet. Model setup is incomplete.")
+        if not original_video.is_file():
+            raise FileNotFoundError(f"Uploaded video is missing: {original_video}")
+        if not audio_path.is_file():
+            raise FileNotFoundError(f"Uploaded audio is missing: {audio_path}")
+        if not (MUSE_ROOT / "scripts" / "inference.py").is_file():
+            raise RuntimeError(f"MuseTalk inference source is missing: {MUSE_ROOT / 'scripts' / 'inference.py'}")
+        if not (MUSE_ROOT / "models" / "musetalkV15" / "unet.pth").is_file():
+            raise RuntimeError("MuseTalk 1.5 weights are not installed yet. Run the platform setup script.")
 
         video_duration = probe_media(original_video)
         audio_duration = probe_media(audio_path)
@@ -173,7 +177,7 @@ def run_job(job_id: str):
             ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(original_video),
              "-vf", vf, "-an", "-c:v", "libx264", "-preset", "ultrafast",
              "-crf", "18", "-pix_fmt", "yuv420p", str(normalized_video)],
-            capture_output=True, text=True, timeout=300
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300
         )
         if prep.returncode != 0 or not normalized_video.exists():
             raise RuntimeError("Video normalisation failed: " + (prep.stderr[-1200:] or "unknown FFmpeg error"))
@@ -186,7 +190,7 @@ def run_job(job_id: str):
                 "result_name": "output.mp4"
             }
         }
-        config_path.write_text(yaml.safe_dump(config, sort_keys=False))
+        config_path.write_text(yaml.safe_dump(config, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
         use_cuda = USE_CUDA == "1" or (USE_CUDA == "auto" and __import__("torch").cuda.is_available())
         device_label = "CUDA GPU" if use_cuda else "CPU"
@@ -211,11 +215,13 @@ def run_job(job_id: str):
             "MKL_NUM_THREADS": "3",
             "OPENBLAS_NUM_THREADS": "1",
             "PYTHONUNBUFFERED": "1",
+            "PYTHONUTF8": "1",
+            "PYTHONIOENCODING": "utf-8",
         })
         proc = subprocess.Popen(
             command, cwd=str(MUSE_ROOT), env=env,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, bufsize=1
+            text=True, encoding="utf-8", errors="replace", bufsize=1
         )
         last_log = 0.0
         for raw in proc.stdout:
