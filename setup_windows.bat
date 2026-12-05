@@ -59,7 +59,7 @@ if errorlevel 1 goto :error
 echo Installing OpenMMLab dependencies...
 "%PY%" -m pip install openmim
 if errorlevel 1 goto :error
-"%CD%\.venv\Scripts\mim.exe" install mmengine
+"%CD%\.venv\Scripts\mim.exe" install "mmengine==0.10.7"
 if errorlevel 1 goto :error
 "%CD%\.venv\Scripts\mim.exe" install "mmcv==2.0.1"
 if errorlevel 1 goto :error
