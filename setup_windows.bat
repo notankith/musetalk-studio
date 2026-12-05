@@ -39,6 +39,7 @@ if not exist ".venv\Scripts\python.exe" (
   py -3.10 -m venv .venv
   if errorlevel 1 goto :error
 )
+call ".venv\Scripts\activate.bat"
 set "PY=%CD%\.venv\Scripts\python.exe"
 "%PY%" -m pip install --upgrade pip wheel
 if errorlevel 1 goto :error
@@ -58,13 +59,13 @@ if errorlevel 1 goto :error
 echo Installing OpenMMLab dependencies...
 "%PY%" -m pip install openmim
 if errorlevel 1 goto :error
-"%CD%\\.venv\\Scripts\\mim.exe" install mmengine
+"%CD%\.venv\Scripts\mim.exe" install mmengine
 if errorlevel 1 goto :error
-"%CD%\\.venv\\Scripts\\mim.exe" install "mmcv==2.0.1"
+"%CD%\.venv\Scripts\mim.exe" install "mmcv==2.0.1"
 if errorlevel 1 goto :error
-"%CD%\\.venv\\Scripts\\mim.exe" install "mmdet==3.1.0"
+"%CD%\.venv\Scripts\mim.exe" install "mmdet==3.1.0"
 if errorlevel 1 goto :error
-"%CD%\\.venv\\Scripts\\mim.exe" install "mmpose==1.1.0"
+"%CD%\.venv\Scripts\mim.exe" install "mmpose==1.1.0"
 if errorlevel 1 goto :error
 
 echo Downloading model weights into MuseTalk\models...
